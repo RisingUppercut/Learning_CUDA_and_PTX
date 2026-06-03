@@ -151,7 +151,135 @@ to
 determine the occupancy of a kernel when called with a grid
 configuration on the GPU being used
 
-## chap6
+## chap5 except exer 
+-  CUDA variables declared into the local memory are
+actually placed in global memory and have similar access latency, but
+are not shared across threads.
+- Each thread has its own section of
+global memory that it uses as its own private local memory where it
+places its local variables and data that cannot be allocated in registers.
+Such variables and data include statically allocated arrays, spilled
+registers, and other elements of the thread's call stack. However,
+statically allocated arrays that have small and constant size and are
+accessed only with constant indices can be allocated into registers (see
+Chapter 6
+for details)
+- The different design objectives across the CPUs and GPUs result in
+different register architectures. As we saw in Chapter 4, when CPUs
+context switch between different threads, they save the registers of
+the outgoing thread to memory and restore the registers of the
+incoming thread from memory. In contrast, GPUs achieve zero
+overhead scheduling by keeping the registers of all the threads that
+are scheduled on the processing block in the processing block's
+register file. This way, switching between warps of threads is
+instantaneous because the registers of the incoming threads are
+already in the register file. Consequently, GPU register files need to
+be substantially larger than CPU register files.
+
+- Shared memory in Fig. 5.1 is another type of on-chip memory.
+Data that resides in shared memory can also be accessed at a high
+speed relative to global memory, though not as fast as registers.
+Shared memory is allocated to thread blocks; all threads in a block can
+access shared-memory variables declared for the block. Shared
+memory is an efficient means for threads in the same block to
+cooperate by sharing their input data and intermediate results
+
+- In a typical device,
+the aggregated access bandwidth of all the register files across all the
+SMs is at least two orders of magnitude higher than that of the global
+memory. Furthermore, whenever a variable is stored in a register, its
+accesses no longer consume off-chip global memory bandwidth. This
+will be reflected as an increased compute-to-global-memory-access
+ratio
+
+- Finally, there is yet another subtle reason why placing an operand
+value in registers is preferable. In modern computers, the energy
+consumed for
+accessing a value from the register file is at least an order of magnitude
+lower than for accessing a value from the global memory. Accessing a
+value from registers has a tremendous advantage in energy efficiency
+over accessing the value from the global memory. We will look at more
+details of the speed and energy difference in accessing these two
+hardware structures in modern computers soon. On the other hand, as
+we will soon learn, the number of registers available to each thread is
+quite limited in today's GPUs. As we have seen in Chapter 4
+, the
+occupancy achieved for an application can be reduced if the register
+usage exceeds the limit for full-occupancy scenarios. Therefore, we
+also need to avoid oversubscribing to this limited resource whenever
+possible.
+
+- Note also that Mds and Nds are re-used across phases. In each
+phase, the same Mds and Nds are reused to hold the subset of M and
+N elements used in the phase. This allows a much smaller shared
+memory to serve most of the accesses to global memory. This is
+because each phase focuses on a small subset of the input matrix
+elements. Such focused access behavior is called locality. When an
+algorithm exhibits locality, there is an opportunity to use small, high
+speed memories to serve most of the accesses and remove these
+accesses from the global memory. Locality is as important for
+achieving high-performance in multi-core CPUs as in many-thread
+GPUs. We will return to the concept of locality in Chapter 6
+.
+
+- Note that tiling as an optimization does not only refer to placing
+frequently accessed subset of data in shared memory. It is a general
+optimization that refers to placing frequently accessed subset of data
+in a memory that is faster than where the data previously resides. In
+our tiled matrix multiplication example, we tiled the and  matrices
+in shared memory because the same data elements are repeatedly
+accessed by different threads in the same block. However, we also
+applied tiling to the  matrix. Since the same element of  is repeatedly
+accessed by the same thread, we placed it in a register ( ) and
+repeatedly accessed it from the register. We refer to this kind of tiling
+as register tiling. In this particular example, the application of register
+tiling seems trivial. We will see less trivial examples of register tiling in
+Chapter 8
+, Chapter 11
+, and Chapter 15
+
+- the effectiveness of tiling at improving the throughput of matrix
+multiplication in particular, and applications in general, is not unique
+to GPUs. There is a long history of applying tiling (or blocking)
+techniques to improve performance on CPUs by ensuring that the data
+reused by a CPU thread within a particular time window will be found
+in the cache. One key difference is that tiling techniques on CPUs rely
+on the CPU cache to keep reused data on-chip implicitly, whereas
+tiling techniques on GPUs use shared memory and registers explicitly
+to keep the data on-chip. The reason is that a CPU core typically runs
+one or two threads at a time, so a thread can rely on the cache keeping
+recently used data around. In contrast, a GPU SM runs many threads
+simultaneously to be able to hide latency. These threads may compete
+for cache slots which makes the GPU cache less reliable, necessitating
+the use of shared memory for important data that is to be reused.
+
+- We can enable dynamic adjustment of the shared memory size with
+a different style of declaration in CUDA by adding the  keyword
+in front of the shared memory declaration and omitting the size of the
+array in the declaration. Based on this style, the declarations for 
+and  need to be merged into one dynamically allocated array as
+follows:
+extern __shared__ Mds_Nds[];At run time, when we call the kernel, we can dynamically configure
+the amount of shared memory to be used for each block as a third
+configuration parameter to the kernel call. For example, the revised
+kernel could be launched with the following statements:
+size_t size = ...;        
+matrixMulKernel <<< dimGrid, dimBlock, size >>>
+- although we introduced tiled algorithms in the context of CUDA
+programming for GPUs, it is an effective strategy for achieving high
+performance in virtually all types of parallel computing systems. The
+reason is that an application must exhibit locality in data access to
+make effective use of high-speed memories in these systems. For
+example, in a multi-core CPU system, data locality allows an
+application to effectively use on-chip data caches to reduce memory
+access latency and achieve high performance. These on-chip data
+caches are also of limited size and require the computation to exhibit
+locality. Therefore, the reader will also find the tiled algorithm useful
+when developing a parallel application for other types of parallel
+computing systems using other programming models.
+
+
+## chap6 done except exer
 - In fact, the impact of uncoalesced stores can
 be more severe than the impact of uncoalesced loads. The reason is
 that uncoalesced stores generate partial store operations that perform
@@ -173,6 +301,187 @@ concurrent memory accesses to tolerate memory latency and fully
 utilize the memory bandwidth. We will see an example of such a
 situation in Chapter 15
 .
+
+- The disadvantage of parallelizing work at the finest granularity
+comes when there is an overhead associated with parallelizing that
+work. This overhead can take many forms such as redundant loading
+of data by different thread blocks, redundant work, synchronization
+overhead, instruction execution overhead, and others. When the
+threads are executed in parallel by the hardware, this parallelization
+overhead is often worth incurring. However, if the hardware ends up
+serializing the work due to insufficient resources, then the overhead
+has been incurred unnecessarily. In this case, it is better for the
+programmer to partially serialize the work and reduce the overhead of
+parallelization. This can be done by assigning each thread multiple
+units of work, which is often referred to as thread coarsening.
+
+- We refer to the number of units of work that the thread is assigned
+to perform as the coarsening factor. The following code shows how
+thread coarsening could be applied to the previous code example with
+a coarsening factor of 4:
+unsigned int iStart = 4*(blockIdx.x*blockDim.x +
+threadIdx.x);         
+for(unsigned int c = 0; c < 4; ++c) {
+unsigned int i = iStart + c;
+foo(i);
+}
+
+-  However, if there are excess threads and the
+hardware serializes them, then it is preferable to serialize the additions
+ourselves within the threads as we have done in Fig. 6.12
+. Serializing
+multiple additions in a single thread enables us to combine the
+memory accesses into vector loads and stores, thereby reducing the
+instruction execution overhead associated with accessing memory
+
+- Thread coarsening is a powerful optimization that can result in
+substantial performance improvement for many applications. It is an
+optimization that is commonly applied, and that we will see recur in
+many chapters. However, there are several pitfalls to avoid when
+applying thread coarsening. 
+  - The first pitfall is that one must be careful not to apply the optimization
+  when it is unnecessary. Recall that thread coarsening is beneficial if
+  there is an overhead incurred when parallelizing a computation. Not
+  all computations exhibit such an overhead. For some computations,
+  threads operate completely independently without any coordination or
+  sharing of data. Applying thread coarsening to such computations is
+  not expected to make a substantial performance difference.
+  - The second pitfall to avoid when applying thread coarsening is not
+  to apply too much coarsening such that the hardware resources
+  become underutilized. Recall that exposing as much parallelism as
+  possible to the hardware enables transparent scalability. It provides
+  the hardware with the flexibility of parallelizing or serializing work
+  depending on the amount of execution resources it has. When
+  programmers coarsen threads, they reduce the amount of parallelism
+  exposed to the hardware. If the coarsening factor is too high, not
+  enough parallelism will be exposed to the hardware resulting in some
+  parallel execution resources being unutilized.
+  -  Programmers
+  should also be careful to pick a coarsening factor that does not result
+  in partial waves. For example, if an uncoarsened kernel that has 1584
+  blocks runs on a GPU that can execute 264 blocks simultaneously, the
+  kernel would have 6 waves that fully utilize the GPU. If the threads in
+  this kernel are coarsening by a factor of 4, then the kernel would have
+  396 blocks or 1.5 waves. Hence, after the first full wave completes, the
+  second partial wave underutilizes the GPU resources and has a tail
+  effect as discussed in Chapter 4
+  .
+  - In practice, different devices have different amounts of execution
+  resources, so the best coarsening factor is usually device-specific and
+  dataset-specific and needs to be retuned for different devices and
+  datasets. Hence, when thread coarsening is applied, scalability
+  becomes less transparent. That is, the kernel may need to be
+  recompiled from one generation of GPU to another generation using a
+  different coarsening factor to achieve the best possible level of
+  performance.
+  - The third pitfall to avoid when applying thread coarsening is not to
+    increase resource consumption to the extent that it substantially
+    reduces occupancy and hurts performance. Depending on the kernel,
+    thread coarsening may require using more registers per thread or
+    more shared memory per thread block because the thread and thread
+    block are responsible for performing more work. In such cases, if
+    programmers use too many registers or too much shared memory, the
+    occupancy can be reduced. The programmer must be careful that the
+    performance penalty from reducing occupancy is not more
+    detrimental than the performance benefit that thread coarsening may
+    offer
+
+- Loop unrolling is an optimization that transforms a loop by
+replicating the body of the loop by some factor and reducing the
+number of loop iterations by the same factor. For example, consider
+the following loop
+- There are two advantages of loop unrolling that relate to tolerating
+latency. The first advantage of loop unrolling is that by reducing the
+number of loop iterations, the number of branch instructions is
+reduced. While CPUs have sophisticated branch prediction to reduce
+the latency of branch instructions, GPUs do not have such
+sophisticated branch prediction. When a GPU thread encounters a
+branch instruction, it stalls until the outcome of the branch is resolved.
+Such stalls are reduced when the number of branch instructions is
+reduced by loop unrolling
+- The second advantage of loop unrolling is that it exposes more
+independent instructions that can be reordered to avoid stalling. In
+our example, if  depends on , then when a thread executes 
+, it needs to stall and wait for  to complete before it can
+execute . Alternatively, if we have other operations that we can
+perform that do not need to wait for , we can place those
+operations in between  and  to avoid having to stall. In our
+example, if  is independent of  and , then the body
+of the unrolled loop can be further transformed as follows:
+for(unsigned int i = 0; i < 16; i += 4) {         
+        A(i)
+        A(i + 1)
+        A(i + 2)
+        A(i + 3)
+        B(i)
+        B(i + 1)
+        B(i + 2)
+        B(i + 3)
+    }
+In this case, moving , , and  in between 
+ and  ensures that the thread has plenty of instructions to
+execute while waiting for  to finish so it can execute .
+Reordering instructions in such a way to avoid stalling is part of an
+important optimization called instruction scheduling.
+
+- In this code, each thread is responsible for processing some variable 
+ which is placed in a register. If we apply thread coarsening to this
+code, each thread will be responsible for multiple 's. The code after
+coarsening can be written as follows (assuming a coarsening factor of
+four):
+int x[4];        
+    for(unsigned int c = 0; c < 4; ++c) {
+        foo(x[c]);
+    }
+However, recall from Chapter 5 that local arrays such as  are
+placed in global memory by default. It is necessary to place arrays in
+memory so that they can be accessed with a variable index, as is done
+with the access . Unfortunately, placing  in global memory
+can introduce memory access overhead that outweighs the benefits of
+thread coarsening. However, the thread coarsening loop has a small
+and constant loop bound (which is typical of thread coarsening loops)
+so it can be fully unrolled. In this case, the code with the fully unrolled
+coarsening loop would look as follows:
+int x[4];        
+    foo(x[0]);
+    foo(x[1]);
+    foo(x[2]);
+    foo(x[3]);
+Since all accesses to the local array  have constant indices after
+unrolling, as opposed to variable indices, the compiler can promote
+the local array  from memory to registers. Hence, not only does loop
+unrolling reduce branches and expose more instructions for
+scheduling, it also exposes opportunities for propagating constants
+and promoting variables from memory to registers for more efficient
+access
+
+- We have seen in Section 6.8
+that different optimizations target
+different aspects of performance. Hence, when deciding which
+optimization to apply to a specific kernel, it is important to first
+understand what resource is limiting the performance of that kernel.
+The resource that limits the performance of a kernel is often referred
+to as a performance bottleneck. Optimizations typically use more of
+one resource to reduce the burden on another resource. If the
+optimization applied does not target the bottleneck resource, one may
+not see any benefit from the optimization. Worse yet, if the
+optimization applied uses more of the bottleneck resource, the
+optimization may even hurt performance.
+- An important skill is knowing when to stop the iterative
+optimization process because the kernel's performance can no longer
+be further improved. In Chapter 5
+, the roofline model was discussed
+as means for assessing how far a kernel's performance is from the
+hardware limit. By estimating how many computations a kernel
+performs and how much data it accesses from memory, the kernel's
+computational intensity can be derived to infer whether the kernel is
+compute-bound or memory-bound. After that, the kernel's actual
+resource utilization reported by the profiler can be compared to the
+hardware's limit using the roofline model. A kernel that is close to the
+hardware limit has little room for further optimization. On the other
+hand, a kernel that has not reached the hardware limit can likely be
+further optimized
+
 
 # TODO
 - **Cudaprogrammingguide 4.12 B feature** : Cluster Launch Control is a feature introduced in the NVIDIA Blackwell GPU architecture (compute capability 10.0) that aims to combine the benefits of the previous two approaches. It provides developers with more control over thread block scheduling by allowing them to cancel thread blocks or thread block clusters. This mechanism enables work stealing. Work stealing is a dynamic load-balancing technique in parallel computing where idle processors actively “steal” tasks from the work queues of busy processors, rather than wait for work to be assigned.
