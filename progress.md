@@ -482,6 +482,76 @@ hardware limit has little room for further optimization. On the other
 hand, a kernel that has not reached the hardware limit can likely be
 further optimized
 
+## chap7 done except exer
+- There is another way to place the filter weights in constant memory
+without declaring a global array variable. The CUDA compiler actually
+places kernel parameters in the constant memory as well. Hence, if the
+filter weights were passed as kernel parameters, they would also be
+placed in constant memory. A concise way of passing the filter weights
+as kernel parameters is to place them in a C++ structure and pass the
+structure by value. This method would allow the kernel to be called
+many times with different filter weights without the need to explicitly
+copy these weights every time using . The CUDA
+runtime will still need to copy them as part of the kernel launch
+process, but the copy operation is done transparently to the
+programmer. There is yet another way to leverage the constant nature
+of the filter weights to avoid accessing them from the global memory.
+If the filter weights do not change across program executions and were
+known at compile time, their values could be hard-coded in the code
+itself. However, this approach would make the kernel not reusable for
+other filter weight values.
+
+- We define an input tile as the collection of input elements that are
+needed to calculate the elements in an output tile.
+
+- There are two simple thread organizations for addressing the
+discrepancy between the input tile size and the output tile size. The
+first one launches thread blocks whose dimension matches that of the
+input tiles. This simplifies the loading of the input tiles as each thread
+needs to load just one input element. However, since the block
+dimension is larger than that of the output tile, some of the threads
+need to be disabled during the calculation of output elements. The
+second approach launches blocks whose dimension matches that of
+the output tiles. On one hand, this second strategy makes the input tile
+loading more complex as the threads need to iterate to ensure that all
+input tile elements are loaded. On the other hand, it simplifies the
+calculation of the output elements since the dimension of the block is
+the same as the output tile and there is no need to disable any threads
+during the calculation of output elements. We present a kernel based
+on the first thread organization and leave the second organization as
+an exercise to the reader
+
+- The tiled convolution kernel implemented in Fig. 7.12
+has a
+number of inefficiencies. Much of the inefficiency has to do with the
+fact that the input tile dimensions and block dimensions are larger
+than the output tile dimensions because of the loading of halo cells.
+The first inefficiency is that the implementation launches threads that
+only load data from global memory to shared memory, but do not
+participate in the computation stage, thereby wasting compute
+resources. While this approach may be beneficial for memory-bound
+kernels where having more parallelism when accessing memory is
+useful, it may become a drawback in compute-bound kernels where
+the resources wasted by the excluded threads are more valuable. The
+second inefficiency is that the implementation has output tile
+dimensions that are not powers of two in size, which may cause
+misaligned memory accesses when storing the final result to the global
+memory. Since the maximum size of the thread block (and input tile)
+is , the output tile for a  filter is . Hence, the output tiles
+stored by each thread block are not perfectly aligned in memory which
+can cause some inefficiency when storing them. The third inefficiency
+is that supporting larger filter dimensions requires shrinking the
+output tile because the size of the input tile cannot be expanded. As we
+have seen, shrinking the output tile results in reducing the arithmetic
+intensity of the kernel, not to mention exacerbating the two
+aforementioned inefficiencies.
+To overcome these issues, one could match the block size to the
+output tile dimension and have threads iterate to load the larger input
+tile to shared memory. This alternative corresponds to the second
+thread organization mentioned earlier in this section and left as an
+exercise for the reader. Another possibility is to avoid loading the halo
+cells to shared memory entirely and rely on the caches for accessing
+them quickly. This alternative is introduced in Section 7.、
 
 # TODO
 - **Cudaprogrammingguide 4.12 B feature** : Cluster Launch Control is a feature introduced in the NVIDIA Blackwell GPU architecture (compute capability 10.0) that aims to combine the benefits of the previous two approaches. It provides developers with more control over thread block scheduling by allowing them to cancel thread blocks or thread block clusters. This mechanism enables work stealing. Work stealing is a dynamic load-balancing technique in parallel computing where idle processors actively “steal” tasks from the work queues of busy processors, rather than wait for work to be assigned.
