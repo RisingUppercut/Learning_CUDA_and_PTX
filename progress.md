@@ -558,7 +558,7 @@ them quickly. This alternative is introduced in Section 7.、
 
 
 ## chap8 skipped
-## chap9  TODO  9.6
+## chap9 done except exer
 - For example, assume a memory system with 64-bit (8-byte) Double
 Data Rate DRAM interface per channel, 8 channels, 1 GHz clock
 frequency, and typical access latency of 200 cycles. The peak access
@@ -648,7 +648,9 @@ we need to make sure that threads in a warp access consecutive
 locations to enable memory coalescing. This observation motivates
 interleaved partitioning
 
+## chap10 TODO 10.4
 # TODO
+- read memory consistency model in cuda guide.
 - **Cudaprogrammingguide 4.12 B feature** : Cluster Launch Control is a feature introduced in the NVIDIA Blackwell GPU architecture (compute capability 10.0) that aims to combine the benefits of the previous two approaches. It provides developers with more control over thread block scheduling by allowing them to cancel thread blocks or thread block clusters. This mechanism enables work stealing. Work stealing is a dynamic load-balancing technique in parallel computing where idle processors actively “steal” tasks from the work queues of busy processors, rather than wait for work to be assigned.
 - what the max number of blocks in a grid ?
 - why no need to sync before copy back to host after calling kernel? 
