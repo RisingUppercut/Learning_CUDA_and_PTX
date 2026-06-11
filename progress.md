@@ -1,3 +1,6 @@
+# News
+- rank 1 on GPUMODE
+
 # PMPP 5th
 ## chap1 done
 - cpu is latency-oriented, while Gpu is throughput-oriented.
@@ -552,6 +555,98 @@ thread organization mentioned earlier in this section and left as an
 exercise for the reader. Another possibility is to avoid loading the halo
 cells to shared memory entirely and rely on the caches for accessing
 them quickly. This alternative is introduced in Section 7.、
+
+
+## chap8 skipped
+## chap9  TODO  9.6
+- For example, assume a memory system with 64-bit (8-byte) Double
+Data Rate DRAM interface per channel, 8 channels, 1 GHz clock
+frequency, and typical access latency of 200 cycles. The peak access
+throughput of the memory
+system is 8 (bytes/transfer)*2 (transfers per clock per channel)* 1 G
+(clocks per second) * 8 (Channels) = 128 GB/sec. Assuming each data
+accessed is 4 bytes, the system has a peak access throughput of 32 G
+data elements per second.
+However, when performing atomic operations on a particular
+memory location, the highest throughput one can achieve is one
+atomic operation every 400 cycles (200 cycles for the read and 200
+cycles for the write). This translates into a throughput of 1/400
+atomics/clock * 1 G (clocks/second) = 2.5 M atomics/second. This is
+dramatically lower than most users expect from a GPU memory
+system. Furthermore, the long latency of the sequence of atomic
+operations will likely dominate the kernel execution time and can
+dramatically lower the execution speed of the kernel.
+In practice, not all atomic operations will be performed on a single
+memory location. In our image histogram example, the histogram has
+256 bins. If the input pixels are uniformly distributed in brightness,
+the atomic operations are evenly distributed among the elements.
+This would boost the throughput to 256*2.5 M = 640 M atomic
+operations per second. In reality, the boost factor tends to be much
+lower than the number of intervals in the histogram because the pixels
+tend to have biased distribution in brightness. For example, in Fig.
+9.1
+, we see that pixels in the example image are heavily biased towards
+the brighter levels. The heavy contention traffic to update these high
+brightness bins will likely cause significant reduction to the achievable
+throughput.
+
+- Another approach to improving the throughput of atomic operations is
+to alleviate the contention by directing the traffic away from the
+heavily contended locations. This can be achieved with a technique
+referred to as privatization that is commonly used to address
+problems in parallel computing with heavy output interference. The
+idea is to replicate highly contended output data structures into
+private copies so that each subset of threads can update its private
+copy. The benefit is that the private copies can be accessed with much
+less contention and often at much lower latency. These private copies
+can dramatically increase the throughput for updating the data
+structures. The downside is that the private copies need to be merged
+into the final output data structure after the computation completes.
+One must carefully balance between the level of contention and the
+merging cost. Therefore, in massively parallel systems, privatization is
+typically done for subsets of threads rather than individual threads
+
+- The second distinction is that the atomic reference has a scope of 
+ (line 09), i.e., a block scope instead of a
+device scope. In other words, the atomic operations invoked with this
+reference only need to be synchronized with other threads in the same
+thread
+block, not the entire device. Depending on the hardware
+implementation of atomic operations, such narrower scope may be
+able to achieve shorter latencies and thus higher throughput. This
+narrower scope is possible because only threads in the same block
+contend on the bins in the block's private histogram
+
+- We have seen that privatization is effective at reducing the contention
+of atomic operations, and that storing the privatized histogram in the
+shared memory reduces the latency of each atomic operation.
+However, the overhead of privatization is the need to initialize private
+copies of the histogram and commit these private copies to the public
+copy. These initialize and commit operations are done once per thread
+block. Hence, the more thread blocks we use, the larger this overhead
+is. The overhead is usually worth paying when the thread blocks are
+executed in parallel. However, if the number of thread blocks launched
+exceeds the number that can be executed simultaneously by the
+hardware, the hardware scheduler will serialize these thread blocks. In
+this case, the privatization overhead is incurred unnecessarily. **-- i think this is just reuing the thread block allocated before**
+
+- Partitioning data into contiguous segments is conceptually simple
+and intuitive. On a CPU, where parallel execution typically involves a
+small number of threads, contiguous partitioning is often the best
+performing strategy since the sequential access pattern by each thread
+makes good use of cache lines. Since each CPU cache typically
+supports only a small number of threads, there is little interference in
+cache usage by different threads. The data in cache lines, once brought
+in for a thread, can be expected to remain for the subsequent accesses.
+In contrast, contiguous partitioning on GPUs results in a sub
+optimal memory access pattern. As we learned in Chapter 6
+, the large
+number of simultaneously active threads in an SM typically causes so
+much interference in the cache that one cannot expect data to remain
+in the cache for all the sequential accesses by a single thread. Instead,
+we need to make sure that threads in a warp access consecutive
+locations to enable memory coalescing. This observation motivates
+interleaved partitioning
 
 # TODO
 - **Cudaprogrammingguide 4.12 B feature** : Cluster Launch Control is a feature introduced in the NVIDIA Blackwell GPU architecture (compute capability 10.0) that aims to combine the benefits of the previous two approaches. It provides developers with more control over thread block scheduling by allowing them to cancel thread blocks or thread block clusters. This mechanism enables work stealing. Work stealing is a dynamic load-balancing technique in parallel computing where idle processors actively “steal” tasks from the work queues of busy processors, rather than wait for work to be assigned.
