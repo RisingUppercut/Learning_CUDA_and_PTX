@@ -649,6 +649,7 @@ locations to enable memory coalescing. This observation motivates
 interleaved partitioning
 
 ## chap10 TODO 10.4
+
 # TODO
 - read memory consistency model in cuda guide.
 - **Cudaprogrammingguide 4.12 B feature** : Cluster Launch Control is a feature introduced in the NVIDIA Blackwell GPU architecture (compute capability 10.0) that aims to combine the benefits of the previous two approaches. It provides developers with more control over thread block scheduling by allowing them to cancel thread blocks or thread block clusters. This mechanism enables work stealing. Work stealing is a dynamic load-balancing technique in parallel computing where idle processors actively “steal” tasks from the work queues of busy processors, rather than wait for work to be assigned.
@@ -681,3 +682,6 @@ code runs at lower speed on small GPUs and higher speed on larger
 GPUs. We revisit this point in Chapter 4
 . 
 
+
+# PTX ISA 9.3
+- done readings before 4.4
