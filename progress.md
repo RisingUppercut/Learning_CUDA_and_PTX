@@ -685,3 +685,33 @@ GPUs. We revisit this point in Chapter 4
 
 # PTX ISA 9.3
 - done readings before 4.4
+- skip 4.5.5, 4.5.6, 5.1.3.1, 5.1.6.1-5.1.6.4, 5.1.8
+- from 5.2.1, In principle, all variables (aside from predicates) could be declared using only bit-size types, but typed variables enhance program readability and allow for better operand type checking.
+- skip 5.3
+- in 5.4 Vectors cannot exceed 128-bits in length; for example, .v4 .f64 is not allowed. really? **TODO**
+- from 5.5 PTX Tensor instructions treat the tensor data in the global memory as a multi-dimensional structure and treat the data in the shared memory as a linear data.
+- skip 5.5.4, 5.5.5, 5.5.6, **note that index calculation of swizzle is not mentioned in ptx guide**
+- TODO 5.7 swizzle
+- done chap6 until 6.4.2
+- skip chap 7
+- done chap8 until 8.4
+# hardware spec (TODO) 
+Target architecture
+
+Maximum shared memory size
+
+sm_90a
+
+228 KB
+
+sm_100a, sm_103a
+
+228 KB
+
+sm_110a
+
+228 KB
+
+sm_120a, sm_121a
+
+100 KB
