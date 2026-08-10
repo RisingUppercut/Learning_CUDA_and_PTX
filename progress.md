@@ -694,7 +694,8 @@ GPUs. We revisit this point in Chapter 4
 - TODO 5.7 swizzle
 - done chap6 until 6.4.2
 - skip chap 7
-- done chap8 until 8.4
+- done chap8 until 8.4, confused about chap8, skipped
+- reading chap9, done 9.1 - 9.3, 9.4, skip 9.4.1, done until 9.7(instructions) 
 # hardware spec (TODO) 
 Target architecture
 
