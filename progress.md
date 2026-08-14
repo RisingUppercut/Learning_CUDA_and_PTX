@@ -696,7 +696,11 @@ GPUs. We revisit this point in Chapter 4
 - skip chap 7
 - done chap8 until 8.4, confused about chap8, skipped
 - reading chap9, done 9.1 - 9.3, 9.4, skip 9.4.1, done until 9.7(instructions) 
-
+- doing 9.7.9 data-movement-and-conversion-instructions
+- from 9.7.9.26.2 The completion of a cp{.reduce}.async.bulk operation is followed by an implicit generic-async proxy fence. 
+- from 9.7.9.26.4.1 The 32-bit operand size specifies the amount of memory to be copied, in terms of number of bytes. size must be a multiple of 16. If the value is not a multiple of 16, then the behavior is undefined. The memory range [dstMem, dstMem + size - 1] must not overflow the destination memory space and the memory range [srcMem, srcMem + size - 1] must not overflow the source memory space. Otherwise, the behavior is undefined. The addresses dstMem and srcMem must be aligned to 16 bytes
+- initialize method of tensor map： https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/async-copies.html#using-the-tensor-memory-accelerator-tma
+**- TODO  what exactly is traversal stride in tensor map?? confused**
 # https://docs.nvidia.com/cuda/inline-ptx-assembly/index.html  
 - done until 1.1.2
 # hardware spec (TODO) 
