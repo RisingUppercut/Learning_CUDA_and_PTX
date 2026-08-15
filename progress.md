@@ -684,6 +684,7 @@ GPUs. We revisit this point in Chapter 4
 
 
 # PTX ISA 9.3
+- **copy async bulk on blackwell is the same as TMA**
 - done readings before 4.4
 - skip 4.5.5, 4.5.6, 5.1.3.1, 5.1.6.1-5.1.6.4, 5.1.8
 - from 5.2.1, In principle, all variables (aside from predicates) could be declared using only bit-size types, but typed variables enhance program readability and allow for better operand type checking.
@@ -700,9 +701,13 @@ GPUs. We revisit this point in Chapter 4
 - from 9.7.9.26.2 The completion of a cp{.reduce}.async.bulk operation is followed by an implicit generic-async proxy fence. 
 - from 9.7.9.26.4.1 The 32-bit operand size specifies the amount of memory to be copied, in terms of number of bytes. size must be a multiple of 16. If the value is not a multiple of 16, then the behavior is undefined. The memory range [dstMem, dstMem + size - 1] must not overflow the destination memory space and the memory range [srcMem, srcMem + size - 1] must not overflow the source memory space. Otherwise, the behavior is undefined. The addresses dstMem and srcMem must be aligned to 16 bytes
 - initialize method of tensor map： https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/async-copies.html#using-the-tensor-memory-accelerator-tma
-**- TODO  what exactly is traversal stride in tensor map?? confused**
+**- what exactly is traversal stride in tensor map?? confused  -> I think it is within the bounding box**
+- **TODO reproduce basic cp.aync.bulk.tensor(with tensor map) and read sync primitive and tcgen05 instruction doc**
+- 
 # https://docs.nvidia.com/cuda/inline-ptx-assembly/index.html  
 - done until 1.1.2
+
+# unofficial SASS doc: https://gh.evko.io/crucible-notes/ptxas/index.html
 # hardware spec (TODO) 
 Target architecture
 
